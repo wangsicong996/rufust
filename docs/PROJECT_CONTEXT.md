@@ -68,7 +68,7 @@ and the Rufus 4.16 options listed under "Changes in 1.3.0" in
 [`CAPABILITIES.md`](CAPABILITIES.md); 1.3.1 corrects LZMA, Zstandard and ZIP
 image writes, refuses targets with active swap, adds details to the
 confirmation, and makes checksums cancellable. Release notes live in the
-publish step of `.github/workflows/release.yml`. Include only changes in that
+publish step of `.github/workflows/ci.yml`. Include only changes in that
 version. Keep each list item on one line because GitHub displays every line
 break. The project was
 named Rufus Linux (`rufus-linux`) up to 1.0.1; 1.1.0 renamed it to Rufust
@@ -248,9 +248,11 @@ Repository ownership is divided as follows:
   available.
 - `packaging/` owns distro integration, AppImage staging/auditing, icons,
   desktop metadata, and the polkit policy.
-- `.github/workflows/ci.yml` is the normal quality gate;
-  `.github/workflows/release.yml` builds and publishes all four installer
-  formats.
+- `.github/workflows/ci.yml` is the single workflow: it runs the normal
+  quality gate, the dependency audit, and builds and publishes all four
+  installer formats. It can also be started manually with
+  `workflow_dispatch`, which publishes the build artifacts to a GitHub
+  Release (`v<PACKAGE_VERSION>` unless the `tag` input is set).
 
 On Windows the flow is the same with a different executor:
 

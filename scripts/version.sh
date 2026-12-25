@@ -18,7 +18,7 @@ current() {
 entries() {
   cat <<'LIST'
 apps/rufust/ui/appwindow.slint|app-version: "@V@"
-.github/workflows/release.yml|PACKAGE_VERSION: @V@
+.github/workflows/ci.yml|PACKAGE_VERSION: @V@
 packaging/arch/PKGBUILD|^pkgver=@V@
 packaging/rpm/rufust.spec|^Version: +@V@
 packaging/windows/rufust.iss|/DVersion=@V@
@@ -29,7 +29,7 @@ packaging/debian/changelog|^rufust \(@V@-1\)
 packaging/metainfo/io.github.nitrodiesel.rufust.metainfo.xml|<release version="@V@"
 docs/CAPABILITIES.md|^## Changes in @V@
 docs/PROJECT_CONTEXT.md|^## Current baseline: @V@
-.github/workflows/release.yml|## What's new in @V@
+.github/workflows/ci.yml|## What's new in @V@
 LIST
 }
 
@@ -61,7 +61,7 @@ bump() {
   local o="${old//./\.}"
   sed -i "s/^version = \"$o\"/version = \"$new\"/" Cargo.toml
   sed -i "s/app-version: \"$o\"/app-version: \"$new\"/" apps/rufust/ui/appwindow.slint
-  sed -i "s/PACKAGE_VERSION: $o/PACKAGE_VERSION: $new/" .github/workflows/release.yml
+  sed -i "s/PACKAGE_VERSION: $o/PACKAGE_VERSION: $new/" .github/workflows/ci.yml
   sed -i "s/^pkgver=$o/pkgver=$new/" packaging/arch/PKGBUILD
   sed -i "s/^\(Version: *\)$o/\1$new/" packaging/rpm/rufust.spec
   sed -i "s|/DVersion=$o|/DVersion=$new|" packaging/windows/rufust.iss docs/BUILDING.md
