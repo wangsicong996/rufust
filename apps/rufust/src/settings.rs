@@ -412,7 +412,10 @@ mod tests {
             LanguagePreference::English,
             LanguagePreference::Chinese,
         ] {
-            assert_eq!(LanguagePreference::from_label(language.label()), Some(language));
+            assert_eq!(
+                LanguagePreference::from_label(language.label()),
+                Some(language)
+            );
         }
     }
 

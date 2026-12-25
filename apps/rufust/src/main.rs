@@ -633,7 +633,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .selection
                         .retain(|selected| *selected != wue::WueOption::SilentInstall);
                 }
-                set_wue_rows(&ui, session, &locale);
+                set_wue_rows(&ui, session, locale);
             }
         });
     }
@@ -1055,12 +1055,7 @@ struct WueSession {
     selection: Vec<wue::WueOption>,
 }
 
-fn open_wue(
-    ui: &AppWindow,
-    slot: &mut Option<WueSession>,
-    prompt: state::WuePrompt,
-    locale: &str,
-) {
+fn open_wue(ui: &AppWindow, slot: &mut Option<WueSession>, prompt: state::WuePrompt, locale: &str) {
     ui.set_wue_username(prompt.username.as_str().into());
     let editions: Vec<&str> = prompt.editions.iter().map(String::as_str).collect();
     ui.set_wue_editions(string_model(&editions));
@@ -1306,9 +1301,7 @@ fn apply_state_to_ui(ui: &AppWindow, state: &AppState) {
     if let Some(model) = changed_choices(&ui.get_target_choices(), &targets) {
         ui.set_target_choices(model);
     }
-    ui.set_target_labels(i18n::string_model(&i18n::display_labels(
-        locale, &targets,
-    )));
+    ui.set_target_labels(i18n::string_model(&i18n::display_labels(locale, &targets)));
     let labels: Vec<String> = state.devices.iter().map(|d| d.list_label()).collect();
     if let Some(model) = changed_choices(&ui.get_device_labels(), &labels) {
         ui.set_device_labels(model);
@@ -1325,7 +1318,11 @@ fn apply_state_to_ui(ui: &AppWindow, state: &AppState) {
         ui.set_device_path(dev.node.display().to_string().into());
         ui.set_device_capacity(rufust_image::format_size(dev.fingerprint.size_bytes).into());
         ui.set_device_warning(
-            i18n::display(locale, state::device_warning(dev).unwrap_or_default().as_str()).into(),
+            i18n::display(
+                locale,
+                state::device_warning(dev).unwrap_or_default().as_str(),
+            )
+            .into(),
         );
     } else {
         ui.set_device_name(i18n::display(locale, "No device selected").into());
