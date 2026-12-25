@@ -20,11 +20,9 @@ pub fn locale(settings: &Settings) -> &'static str {
     match settings.language {
         LanguagePreference::English => "en",
         LanguagePreference::Chinese => "zh_CN",
-        LanguagePreference::System => resolve_system(
-            env_locale()
-                .or_else(system_locale)
-                .as_deref(),
-        ),
+        LanguagePreference::System => {
+            resolve_system(env_locale().or_else(system_locale).as_deref())
+        }
     }
 }
 
@@ -232,7 +230,10 @@ pub fn apply_l10n(ui: &AppWindow, settings: &Settings) {
     ];
     ui.set_cluster_labels(string_model(&display_labels(locale, &cluster)));
 
-    let passes: Vec<&str> = BadBlockPasses::ALL.iter().map(|pass| pass.label()).collect();
+    let passes: Vec<&str> = BadBlockPasses::ALL
+        .iter()
+        .map(|pass| pass.label())
+        .collect();
     ui.set_bad_block_pass_labels(string_model(&display_labels(locale, &passes)));
 
     let sizes: Vec<&str> = SizeUnit::ALL.iter().map(|unit| unit.label()).collect();
@@ -259,7 +260,10 @@ mod tests {
         assert_eq!(display("zh_CN", "Write image"), "写入镜像");
         assert_eq!(display("zh_CN", "FAT32 (unavailable)"), "FAT32（不可用）");
         assert_eq!(display("zh_CN", "GPT"), "GPT");
-        assert_eq!(display("zh_CN", "some future message"), "some future message");
+        assert_eq!(
+            display("zh_CN", "some future message"),
+            "some future message"
+        );
         assert_eq!(display("en", "Write image"), "Write image");
     }
 }

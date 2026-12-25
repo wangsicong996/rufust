@@ -864,10 +864,7 @@ mod tests {
         // unit suffixes that read the same in both languages.
         let en = load("en");
         for key in en.strings.keys() {
-            if matches!(
-                *key,
-                "app.title" | "boot.freedos" | "ui.persistence_suffix"
-            ) {
+            if matches!(*key, "app.title" | "boot.freedos" | "ui.persistence_suffix") {
                 continue;
             }
             let english = en.strings.get(*key).copied();
