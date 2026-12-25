@@ -1,4 +1,4 @@
-name: Release installers
+name: Release installers1
 
 on:
   pull_request:
