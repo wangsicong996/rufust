@@ -2,6 +2,8 @@
 import { Slider, Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { L10n } from "l10n.slint";
+// Re-export the global so the Rust module generated for this window exposes it.
+export { L10n }
 import {
     WorkbenchButton, ToolButton, StatusBadge, SectionHeader, ModalOverlay, DialogPanel,
     Card, Callout, CheckRow, SelectField, LabeledComboBox, LabeledLineEdit,
