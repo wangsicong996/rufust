@@ -1,6 +1,7 @@
 // Device Workbench in the T3 Code skin: header bar, flat cards, footer actions.
 import { Slider, Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
+import { L10n } from "l10n.slint";
 import {
     WorkbenchButton, ToolButton, StatusBadge, SectionHeader, ModalOverlay, DialogPanel,
     Card, Callout, CheckRow, SelectField, LabeledComboBox, LabeledLineEdit,
@@ -60,6 +61,9 @@ export component AppWindow inherits Window {
     in-out property <bool> high-contrast <=> Theme.high-contrast;
     in-out property <bool> reduced-motion <=> Theme.reduced-motion;
     in property <string> theme-choice: "System";
+    property <string> theme-display: root.theme-choice == "Light" ? L10n.theme-light
+        : root.theme-choice == "Dark" ? L10n.theme-dark : L10n.theme-system;
+    in-out property <string> language-choice: "System";
     in-out property <[string]> device-labels;
     // The chosen device's entry in `device-labels`; empty while none is.
     in property <string> device-selection: "";
@@ -70,6 +74,7 @@ export component AppWindow inherits Window {
     in-out property <string> device-warning: "";
 
     in-out property <[string]> boot-choices;
+    in-out property <[string]> boot-labels;
     in-out property <string> boot-selection: "Disk or ISO image";
     in-out property <string> image-path: "";
     in-out property <string> image-summary: "No image selected";
@@ -86,12 +91,16 @@ export component AppWindow inherits Window {
         || root.boot-selection == "Windows To Go";
 
     in-out property <[string]> partition-choices;
+    in-out property <[string]> partition-labels;
     in-out property <string> partition-scheme: "GPT";
     in-out property <[string]> target-choices;
+    in-out property <[string]> target-labels;
     in-out property <string> target-system: "UEFI (non CSM)";
     in-out property <[string]> filesystem-choices;
+    in-out property <[string]> filesystem-labels;
     in-out property <string> filesystem: "FAT32";
     in-out property <[string]> cluster-choices;
+    in-out property <[string]> cluster-labels;
     in-out property <string> cluster-size: "Default";
     in-out property <string> volume-label: "RUFUST";
     in-out property <string> volume-label-note: "";
@@ -99,6 +108,7 @@ export component AppWindow inherits Window {
     in-out property <bool> quick-format: true;
     in-out property <bool> check-bad-blocks: false;
     in-out property <[string]> bad-block-pass-choices;
+    in-out property <[string]> bad-block-pass-labels;
     in-out property <string> bad-block-passes: "1 pass";
     in-out property <bool> extended-label: true;
     // False where the option does not apply; the note says why when the other
@@ -122,12 +132,15 @@ export component AppWindow inherits Window {
     in-out property <bool> persistence-enabled: false;
 
     in-out property <string> status-phase: "READY";
+    in-out property <string> status-phase-label: "Ready";
     in-out property <string> status-operation: "Ready";
     in-out property <float> status-progress: 0;
     in-out property <string> status-telemetry: "";
     in-out property <[string]> size-unit-choices;
+    in-out property <[string]> size-unit-labels;
     in-out property <string> size-unit: "Auto";
     in-out property <[string]> speed-unit-choices;
+    in-out property <[string]> speed-unit-labels;
     in-out property <string> speed-unit: "MB/s";
     in-out property <string> status-tone: "neutral";
     in-out property <bool> status-active: false;
@@ -166,7 +179,6 @@ export component AppWindow inherits Window {
     in-out property <bool> show-advanced: false;
     in-out property <string> capability-hint: "";
     in-out property <string> app-version: "1.3.2";
-    in property <string> privilege-note: "Destructive writes use a polkit-authorized helper. The desktop process never holds ambient root for raw disks.";
 
     // —— Callbacks ——
     callback refresh-devices();
@@ -196,6 +208,7 @@ export component AppWindow inherits Window {
     callback toggle-about();
     callback toggle-advanced();
     callback theme-selected(string);
+    callback language-selected(string);
     callback compute-checksums();
     callback close-checksums();
     callback persistence-changed(float);
@@ -234,19 +247,19 @@ export component AppWindow inherits Window {
 
                     // Drive properties
                     Card {
-                        SectionHeader { title: "Drive properties"; }
+                        SectionHeader { title: L10n.drive-properties; }
                         VerticalLayout {
                             spacing: Theme.label-gap;
-                            FieldLabel { label: "Device"; }
+                            FieldLabel { label: L10n.device; }
                             HorizontalLayout {
                                 spacing: Theme.space-2;
                                 SelectField {
                                     horizontal-stretch: 1;
                                     controlled: true;
-                                    accessible-name: "Device";
+                                    accessible-name: L10n.device;
                                     choices: root.device-labels;
                                     value: root.device-selection;
-                                    placeholder: root.device-labels.length > 0 ? "Select a device" : "No removable devices";
+                                    placeholder: root.device-labels.length > 0 ? L10n.select-a-device : L10n.no-removable-devices;
                                     enabled: root.can-configure && root.device-labels.length > 0;
                                     selected(v) => { root.device-selected(v); }
                                 }
@@ -255,8 +268,8 @@ export component AppWindow inherits Window {
                                     icon: @image-url("../../../assets/icons/toolbar/refresh.svg");
                                     compact: true;
                                     enabled: root.can-configure;
-                                    accessible-name: "Refresh devices";
-                                    tip: "Refresh devices";
+                                    accessible-name: L10n.refresh-devices;
+                                    tip: L10n.refresh-devices;
                                     in-scroll: true;
                                     clicked => { root.refresh-devices(); }
                                 }
@@ -268,22 +281,23 @@ export component AppWindow inherits Window {
                         }
                         VerticalLayout {
                             spacing: Theme.label-gap;
-                            FieldLabel { label: "Boot selection"; }
+                            FieldLabel { label: L10n.boot-selection; }
                             HorizontalLayout {
                                 spacing: Theme.space-2;
                                 SelectField {
                                     horizontal-stretch: 1;
-                                    accessible-name: "Boot selection";
+                                    accessible-name: L10n.boot-selection;
                                     choices: root.boot-choices;
+                                    labels: root.boot-labels;
                                     value <=> root.boot-selection;
                                     enabled: root.can-configure;
                                     selected(v) => { root.boot-selected(v); }
                                 }
                                 if root.uses-image: WorkbenchButton {
-                                    text: "Select…";
+                                    text: L10n.select-ellipsis;
                                     height: Theme.field-height;
                                     enabled: root.can-configure;
-                                    accessible-name: "Select image";
+                                    accessible-name: L10n.select-image;
                                     in-scroll: true;
                                     clicked => { root.select-image(); }
                                 }
@@ -292,7 +306,7 @@ export component AppWindow inherits Window {
                                 padding-top: 2px;
                                 spacing: 6px;
                                 accessible-role: text;
-                                accessible-label: "Image " + root.image-path;
+                                accessible-label: L10n.image-prefix + root.image-path;
                                 VerticalLayout {
                                     alignment: center;
                                     Image {
@@ -333,16 +347,18 @@ export component AppWindow inherits Window {
                             spacing: Theme.space-3;
                             LabeledComboBox {
                                 horizontal-stretch: 1;
-                                label: "Partition scheme";
+                                label: L10n.partition-scheme;
                                 choices: root.partition-choices;
+                                labels: root.partition-labels;
                                 value <=> root.partition-scheme;
                                 enabled: root.can-configure;
                                 selected(v) => { root.partition-selected(v); }
                             }
                             LabeledComboBox {
                                 horizontal-stretch: 1;
-                                label: "Target system";
+                                label: L10n.target-system;
                                 choices: root.target-choices;
+                                labels: root.target-labels;
                                 value <=> root.target-system;
                                 enabled: root.can-configure;
                                 selected(v) => { root.target-selected(v); }
@@ -355,9 +371,9 @@ export component AppWindow inherits Window {
                     }
 
                     format-options := Card {
-                        SectionHeader { title: "Format options"; }
+                        SectionHeader { title: L10n.section-format; }
                         LabeledLineEdit {
-                            label: "Volume label";
+                            label: L10n.volume-label;
                             value <=> root.volume-label;
                             helper: root.volume-label-note;
                             enabled: root.can-configure;
@@ -367,16 +383,18 @@ export component AppWindow inherits Window {
                             spacing: Theme.space-3;
                             LabeledComboBox {
                                 horizontal-stretch: 1;
-                                label: "File system";
+                                label: L10n.file-system;
                                 choices: root.filesystem-choices;
+                                labels: root.filesystem-labels;
                                 value <=> root.filesystem;
                                 enabled: root.can-configure;
                                 selected(v) => { root.filesystem-selected(v); }
                             }
                             LabeledComboBox {
                                 horizontal-stretch: 1;
-                                label: "Cluster size";
+                                label: L10n.cluster-size;
                                 choices: root.cluster-choices;
+                                labels: root.cluster-labels;
                                 value <=> root.cluster-size;
                                 enabled: root.can-configure;
                                 selected(v) => { root.cluster-selected(v); }
@@ -384,7 +402,7 @@ export component AppWindow inherits Window {
                         }
                         if root.persistence-enabled: VerticalLayout {
                             spacing: Theme.label-gap;
-                            FieldLabel { label: "Persistence (" + round(root.persistence-gb * 10) / 10 + " GB)"; }
+                            FieldLabel { label: L10n.persistence-prefix + round(root.persistence-gb * 10) / 10 + L10n.persistence-suffix; }
                             Slider {
                                 minimum: 0;
                                 maximum: max(root.persistence-max-gb, 0.1);
@@ -402,7 +420,7 @@ export component AppWindow inherits Window {
                                     width: (parent.width - Theme.space-3) / 2;
                                     alignment: start;
                                     CheckRow {
-                                        text: "Quick format";
+                                        text: L10n.quick-format;
                                         checked <=> root.quick-format;
                                         enabled: root.can-configure;
                                         toggled => { root.option-changed(); }
@@ -412,7 +430,7 @@ export component AppWindow inherits Window {
                                     width: (parent.width - Theme.space-3) / 2;
                                     alignment: start;
                                     CheckRow {
-                                        text: "Verify once written";
+                                        text: L10n.verify-write;
                                         checked <=> root.verify-write;
                                         enabled: root.can-configure;
                                         toggled => { root.option-changed(); }
@@ -422,7 +440,7 @@ export component AppWindow inherits Window {
                             // Upstream's order: label files, then the bad-block test
                             // with its number of passes beside it.
                             CheckRow {
-                                text: "Create extended label and icon files";
+                                text: L10n.extended-label;
                                 checked <=> root.extended-label;
                                 enabled: root.can-configure && root.extended-label-enabled;
                                 toggled => { root.option-changed(); }
@@ -434,7 +452,7 @@ export component AppWindow inherits Window {
                                     width: (parent.width - Theme.space-3) / 2;
                                     alignment: center;
                                     CheckRow {
-                                        text: "Check device for bad blocks";
+                                        text: L10n.check-bad-blocks;
                                         checked <=> root.check-bad-blocks;
                                         enabled: root.can-configure;
                                         toggled => { root.option-changed(); }
@@ -442,8 +460,9 @@ export component AppWindow inherits Window {
                                 }
                                 SelectField {
                                     horizontal-stretch: 1;
-                                    accessible-name: "Number of passes";
+                                    accessible-name: L10n.number-of-passes;
                                     choices: root.bad-block-pass-choices;
+                                    labels: root.bad-block-pass-labels;
                                     value <=> root.bad-block-passes;
                                     enabled: root.can-configure && root.check-bad-blocks;
                                     selected(v) => { root.bad-block-passes-selected(v); }
@@ -455,73 +474,75 @@ export component AppWindow inherits Window {
                     // Advanced (collapsed by default)
                     if root.show-advanced: Card {
                         tone: "warning";
-                        SectionHeader { title: "Expert options"; }
+                        SectionHeader { title: L10n.expert-options; }
                         Callout {
-                            message: "These options can expose disks that hold system data. Use only with disposable media.";
+                            message: L10n.expert-warning;
                             tone: "warning";
                         }
                         CheckRow {
-                            text: "List USB hard drives";
+                            text: L10n.list-usb-hdd;
                             checked <=> root.list-usb-hdd;
                             enabled: root.can-configure;
                             toggled => { root.option-changed(); root.refresh-devices(); }
                         }
                         CheckRow {
-                            text: "List fixed / internal disks (dangerous)";
+                            text: L10n.list-fixed-disks;
                             checked <=> root.list-fixed-disks;
                             enabled: root.can-configure;
                             toggled => { root.option-changed(); root.refresh-devices(); }
                         }
                         CheckRow {
-                            text: "Add fixes for old BIOSes (extra partition, align, etc.)";
+                            text: L10n.old-bios-fixes;
                             checked <=> root.old-bios-fixes;
                             enabled: root.can-configure && root.old-bios-fixes-enabled;
                             toggled => { root.option-changed(); }
                         }
                         HelperLabel { message: root.old-bios-fixes-note; }
                         CheckRow {
-                            text: "Enable runtime UEFI media validation";
+                            text: L10n.uefi-validation;
                             checked <=> root.uefi-media-validation;
                             enabled: root.can-configure && root.uefi-validation-available;
                             toggled => { root.uefi-validation-changed(root.uefi-media-validation); }
                         }
                         HelperLabel {
-                            message: "Install a UEFI bootloader that checks the media's files against md5sum.txt before starting the original. Applies to ISO file-copy media with a UEFI boot loader.";
+                            message: L10n.uefi-validation-help;
                         }
                     }
 
                     // Status / write track
                     Card {
                         SectionHeader {
-                            title: "Status";
+                            title: L10n.status;
                             // Display only, so these stay usable while a job runs.
                             SelectField {
                                 compact: true;
                                 width: 104px;
-                                prefix: "Size";
-                                accessible-name: "Size unit";
+                                prefix: L10n.size;
+                                accessible-name: L10n.size-unit;
                                 enabled: !root.modal-open;
                                 choices: root.size-unit-choices;
+                                labels: root.size-unit-labels;
                                 value <=> root.size-unit;
                                 selected(v) => { root.size-unit-selected(v); }
                             }
                             SelectField {
                                 compact: true;
                                 width: 108px;
-                                prefix: "Speed";
-                                accessible-name: "Speed unit";
+                                prefix: L10n.speed;
+                                accessible-name: L10n.speed-unit;
                                 enabled: !root.modal-open;
                                 choices: root.speed-unit-choices;
+                                labels: root.speed-unit-labels;
                                 value <=> root.speed-unit;
                                 selected(v) => { root.speed-unit-selected(v); }
                             }
                             StatusBadge {
-                                text: root.status-tone == "error" ? "FAILED"
-                                    : root.status-phase == "CANCELLED" ? "CANCELLED"
-                                    : root.status-phase == "DONE" ? "DONE"
-                                    : root.is-cancelling ? "CANCELLING"
-                                    : root.is-busy ? "BUSY"
-                                    : root.can-start ? "READY" : "IDLE";
+                                text: root.status-tone == "error" ? L10n.badge-failed
+                                    : root.status-phase == "CANCELLED" ? L10n.badge-cancelled
+                                    : root.status-phase == "DONE" ? L10n.badge-done
+                                    : root.is-cancelling ? L10n.badge-cancelling
+                                    : root.is-busy ? L10n.badge-busy
+                                    : root.can-start ? L10n.badge-ready : L10n.badge-idle;
                                 tone: root.status-tone == "error" ? "danger"
                                     : root.status-phase == "CANCELLED" || root.is-busy ? "warning"
                                     : root.status-phase == "DONE" || root.can-start ? "success" : "neutral";
@@ -529,6 +550,7 @@ export component AppWindow inherits Window {
                         }
                         WriteTrack {
                             phase: root.status-phase;
+                            phase-label: root.status-phase-label;
                             operation: root.status-operation;
                             progress: root.status-progress;
                             telemetry: root.status-telemetry;
@@ -568,15 +590,15 @@ export component AppWindow inherits Window {
                         padding-bottom: (Theme.control-height - Theme.icon-button-size) / 2;
                         about-tool := ToolButton {
                             icon: @image-url("../../../assets/icons/toolbar/about.svg");
-                            label: "About";
+                            label: L10n.about;
                             enabled: !root.modal-open;
                             selected: root.show-about;
                             clicked => { root.toggle-about(); }
                         }
                         ToolButton {
                             icon: @image-url("../../../assets/icons/toolbar/settings.svg");
-                            label: "Advanced";
-                            tip: root.show-advanced ? "Hide expert options" : "Show expert options";
+                            label: L10n.advanced;
+                            tip: root.show-advanced ? L10n.hide-expert-options : L10n.show-expert-options;
                             enabled: !root.modal-open;
                             selected: root.show-advanced;
                             clicked => {
@@ -590,28 +612,42 @@ export component AppWindow inherits Window {
                         }
                         checksum-tool := ToolButton {
                             icon: @image-url("../../../assets/icons/toolbar/checksum.svg");
-                            label: "Checksums";
+                            label: L10n.checksums;
                             enabled: root.image-path != "" && root.can-configure;
                             selected: root.show-checksums;
                             clicked => { root.compute-checksums(); }
                         }
                         log-tool := ToolButton {
                             icon: @image-url("../../../assets/icons/toolbar/log.svg");
-                            label: "Log";
-                            tip: "Log (Ctrl+L)";
+                            label: L10n.log;
+                            tip: L10n.log-tip;
                             enabled: !root.modal-open;
                             selected: root.show-log;
                             clicked => { root.toggle-log(); }
                         }
                         SelectField {
+                            accessible-name: L10n.language;
+                            tip: L10n.language + ": " + (root.language-choice == "English" ? "English"
+                                : root.language-choice == "zh_CN" ? "简体中文" : L10n.language-system);
+                            controlled: true;
+                            width: 90px;
+                            list-width: 120px;
+                            enabled: !root.modal-open;
+                            choices: ["System", "English", "zh_CN"];
+                            labels: [L10n.language-system, "English", "简体中文"];
+                            value: root.language-choice;
+                            selected(choice) => { root.language-selected(choice); }
+                        }
+                        SelectField {
                             icon: root.dark-mode ? @image-url("../../../assets/icons/toolbar/theme-sun.svg") : @image-url("../../../assets/icons/toolbar/theme.svg");
-                            accessible-name: "Theme";
-                            tip: "Theme: " + root.theme-choice;
+                            accessible-name: L10n.theme;
+                            tip: L10n.theme-prefix + root.theme-display;
                             controlled: true;
                             width: Theme.icon-button-size;
                             list-width: 132px;
                             enabled: !root.modal-open;
                             choices: ["System", "Light", "Dark"];
+                            labels: [L10n.theme-system, L10n.theme-light, L10n.theme-dark];
                             value: root.theme-choice;
                             selected(choice) => { root.theme-selected(choice); }
                         }
@@ -625,20 +661,20 @@ export component AppWindow inherits Window {
                         width: root.is-busy ? cancel-button.min-width : close-button.min-width;
                         cancel-button := WorkbenchButton {
                             visible: root.is-busy;
-                            text: root.is-cancelling ? "Cancelling…" : "Cancel";
+                            text: root.is-cancelling ? L10n.cancelling : L10n.cancel;
                             danger: true;
                             enabled: root.is-busy && !root.modal-open && !root.is-cancelling;
                             clicked => { root.cancel-clicked(); }
                         }
                         close-button := WorkbenchButton {
                             visible: !root.is-busy;
-                            text: "Close";
+                            text: L10n.close;
                             enabled: !root.is-busy && !root.modal-open;
                             clicked => { root.close-clicked(); }
                         }
                     }
                     start-button := WorkbenchButton {
-                        text: root.uses-image ? "Write image" : "Format device";
+                        text: root.uses-image ? L10n.write-image : L10n.format-device;
                         primary: true;
                         enabled: root.can-start && root.can-configure;
                         clicked => { root.start-clicked(); }
@@ -714,7 +750,7 @@ export component AppWindow inherits Window {
                         spacing: Theme.space-2;
                         Rectangle { horizontal-stretch: 1; }
                         confirm-cancel := WorkbenchButton {
-                            text: "Cancel";
+                            text: L10n.cancel;
                             initial-focus: true;
                             clicked => { root.confirm-rejected(); }
                         }
@@ -735,7 +771,7 @@ export component AppWindow inherits Window {
             restore-focus => { checksum-close.focus-button(); }
             scroll-content(amount) => { checksum-scroll.scroll-by(amount); }
             DialogPanel {
-                title: "Checksums";
+                title: L10n.checksums;
                 width: min(520px, parent.width - 32px);
                 height: min(checksum-layout.preferred-height, parent.height - 32px);
                 x: (parent.width - self.width) / 2;
@@ -743,14 +779,15 @@ export component AppWindow inherits Window {
                 checksum-layout := VerticalLayout {
                     padding: Theme.space-5;
                     spacing: Theme.space-3;
-                    DialogTitle { text: "Checksums"; }
+                    DialogTitle { text: L10n.checksums; }
                     if root.checksum-running: HelperLabel {
                         message: root.checksum-name;
                         wrap: char-wrap;
                     }
                     if root.checksum-running: WriteTrack {
                         phase: "READING";
-                        operation: "Reading " + root.checksum-name;
+                        phase-label: L10n.reading-phase;
+                        operation: L10n.reading-prefix + root.checksum-name;
                         progress: root.checksum-progress;
                         telemetry: "";
                         active: true;
@@ -784,7 +821,7 @@ export component AppWindow inherits Window {
                                     font-family: Theme.data-font;
                                     font-size: 12px;
                                     accessible-role: text-input;
-                                    accessible-label: "Checksums of " + root.checksum-name;
+                                    accessible-label: L10n.checksums-of-prefix + root.checksum-name;
                                     accessible-read-only: true;
                                     cursor-position-changed(position) => {
                                         Traversal.reveal(self.absolute-position.y + position.y, 18px);
@@ -797,14 +834,14 @@ export component AppWindow inherits Window {
                         spacing: Theme.space-2;
                         Rectangle { horizontal-stretch: 1; }
                         if root.checksum-text != "": WorkbenchButton {
-                            text: "Copy all";
+                            text: L10n.copy-all;
                             clicked => {
                                 checksum-output.select-all();
                                 checksum-output.copy();
                             }
                         }
                         checksum-close := WorkbenchButton {
-                            text: root.checksum-running ? "Cancel" : "Close";
+                            text: root.checksum-running ? L10n.cancel : L10n.close;
                             initial-focus: true;
                             clicked => { root.close-checksums(); }
                         }
@@ -819,7 +856,7 @@ export component AppWindow inherits Window {
             restore-focus => { log-close.focus-button(); }
             scroll-content(amount) => { log-scroll.scroll-by(amount); }
             DialogPanel {
-                title: "Log";
+                title: L10n.log;
                 width: min(560px, parent.width - 32px);
                 height: min(460px, parent.height - 32px);
                 x: (parent.width - self.width) / 2;
@@ -829,7 +866,7 @@ export component AppWindow inherits Window {
                     spacing: Theme.space-3;
                     HorizontalLayout {
                         spacing: Theme.space-2;
-                        DialogTitle { text: "Log"; }
+                        DialogTitle { text: L10n.log; }
                         Text {
                             horizontal-stretch: 1;
                             min-width: 0px;
@@ -843,12 +880,12 @@ export component AppWindow inherits Window {
                             accessible-label: root.log-note;
                         }
                         WorkbenchButton {
-                            text: "Save";
+                            text: L10n.save;
                             enabled: root.log-text != "";
                             clicked => { root.save-log(); }
                         }
                         log-close := WorkbenchButton {
-                            text: "Close";
+                            text: L10n.close;
                             initial-focus: true;
                             clicked => { root.toggle-log(); }
                         }
@@ -865,7 +902,7 @@ export component AppWindow inherits Window {
                             VerticalLayout {
                                 padding: Theme.space-3;
                                 Text {
-                                    text: root.log-text == "" ? "Log is empty." : root.log-text;
+                                    text: root.log-text == "" ? L10n.log-empty : root.log-text;
                                     color: Theme.muted;
                                     font-family: Theme.data-font;
                                     font-size: 11px;
@@ -884,7 +921,7 @@ export component AppWindow inherits Window {
             restore-focus => { about-close.focus-button(); }
             scroll-content(amount) => { about-scroll.scroll-by(amount); }
             DialogPanel {
-                title: "About Rufust";
+                title: L10n.about-rufust;
                 width: min(420px, parent.width - 48px);
                 height: min(about-layout.preferred-height, parent.height - 48px);
                 x: (parent.width - self.width) / 2;
@@ -911,7 +948,7 @@ export component AppWindow inherits Window {
                                 font-weight: 600;
                             }
                             Text {
-                                text: "Version " + root.app-version;
+                                text: L10n.version-prefix + root.app-version;
                                 color: Theme.muted;
                                 font-family: Theme.data-font;
                                 font-size: 12px;
@@ -925,14 +962,14 @@ export component AppWindow inherits Window {
                             padding-right: 10px;
                             spacing: Theme.space-3;
                             Text {
-                                text: "Independent Linux and Windows port inspired by Rufus. Formats and writes bootable removable media under GPLv3. Not affiliated with upstream Rufus maintainers.";
+                                text: L10n.about-blurb;
                                 color: Theme.text;
                                 font-family: Theme.body-font;
                                 font-size: 13px;
                                 wrap: word-wrap;
                             }
                             Text {
-                                text: root.privilege-note;
+                                text: L10n.privilege-note;
                                 color: Theme.muted;
                                 font-family: Theme.body-font;
                                 font-size: 12px;
@@ -944,7 +981,7 @@ export component AppWindow inherits Window {
                         padding-top: Theme.space-2;
                         Rectangle { horizontal-stretch: 1; }
                         about-close := WorkbenchButton {
-                            text: "Close";
+                            text: L10n.close;
                             primary: true;
                             initial-focus: true;
                             clicked => { root.toggle-about(); }

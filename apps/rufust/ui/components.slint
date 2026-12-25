@@ -598,6 +598,10 @@ export component TextField inherits Rectangle {
 // the choice alone.
 export component SelectField inherits Rectangle {
     in property <[string]> choices;
+    // Optional display labels, parallel to `choices`. The value and the
+    // `selected` callback keep using `choices`, so localized text never
+    // becomes the programmatic value.
+    in property <[string]> labels;
     in property <bool> enabled: true;
     in property <string> accessible-name;
     // A controlled field only reports selections; the owner updates `value`.
@@ -626,6 +630,13 @@ export component SelectField inherits Rectangle {
     preferred-width: icon-only ? Theme.icon-button-size : 160px;
     property <bool> can-open: root.enabled && root.choices.length > 0;
 
+    function label-at(index: int) -> string {
+        return root.labels.length == root.choices.length ? root.labels[index] : root.choices[index];
+    }
+    function display-value() -> string {
+        if (root.value == "") { return root.placeholder; }
+        return root.selected-index >= 0 ? root.label-at(root.selected-index) : root.value;
+    }
     function pick(index: int) {
         if index < 0 || index >= root.choices.length { return; }
         if !root.controlled {
@@ -655,7 +666,7 @@ export component SelectField inherits Rectangle {
     opacity: enabled ? 1 : icon-only ? 0.4 : 0.7;
     accessible-role: combobox;
     accessible-label: accessible-name;
-    accessible-value: value == "" ? placeholder : value;
+    accessible-value: root.display-value();
     accessible-enabled: enabled;
     // AccessKit 0.30 has no expand pattern on Windows, and withholds Invoke
     // from a control that says it expands; there, Invoke opens the list.
@@ -715,7 +726,7 @@ export component SelectField inherits Rectangle {
         }
         Text {
             horizontal-stretch: 1;
-            text: root.value == "" ? root.placeholder : root.value;
+            text: root.display-value();
             color: root.value == "" ? Theme.muted : Theme.text;
             font-family: Theme.body-font;
             font-size: root.compact ? 12px : 13px;
@@ -874,7 +885,7 @@ export component SelectField inherits Rectangle {
                         border-radius: 6px;
                         background: i == root.highlight ? Theme.selection-soft : transparent;
                         accessible-role: list-item;
-                        accessible-label: choice;
+                        accessible-label: root.label-at(i);
                         accessible-item-selectable: true;
                         accessible-item-selected: choice == root.value;
                         accessible-item-index: i;
@@ -887,7 +898,7 @@ export component SelectField inherits Rectangle {
                             x: Theme.space-2;
                             width: parent.width - Theme.space-2 - 28px;
                             height: parent.height;
-                            text: choice;
+                            text: root.label-at(i);
                             color: Theme.text;
                             font-family: Theme.body-font;
                             font-size: 13px;
@@ -1033,6 +1044,7 @@ export component LabeledLineEdit inherits VerticalLayout {
 export component LabeledComboBox inherits VerticalLayout {
     in property <string> label;
     in property <[string]> choices;
+    in property <[string]> labels;
     in property <bool> enabled: true;
     in property <bool> controlled: false;
     in property <string> helper: "";
@@ -1045,6 +1057,7 @@ export component LabeledComboBox inherits VerticalLayout {
     FieldLabel { label: root.label; }
     combo := SelectField {
         choices: root.choices;
+        labels: root.labels;
         enabled: root.enabled;
         controlled: root.controlled;
         accessible-name: root.label;
@@ -1056,6 +1069,8 @@ export component LabeledComboBox inherits VerticalLayout {
 // Continuous progress trough with phase and telemetry above it.
 export component WriteTrack inherits VerticalLayout {
     in property <string> phase: "READY";
+    // Localized phase text shown above the trough; `phase` stays canonical.
+    in property <string> phase-label: "";
     in property <string> operation: "Ready to write";
     in property <float> progress: 0;
     in property <string> telemetry: "31.9 GB";
@@ -1072,14 +1087,15 @@ export component WriteTrack inherits VerticalLayout {
     accessible-value: progress;
     accessible-value-minimum: 0;
     accessible-value-maximum: 100;
-    accessible-description: phase + ", " + round(progress) + " percent, " + telemetry;
+    accessible-description: (root.phase-label != "" ? root.phase-label : phase)
+        + ", " + round(progress) + " percent, " + telemetry;
 
     HorizontalLayout {
         height: 18px;
         spacing: Theme.space-2;
         Text {
             horizontal-stretch: 1;
-            text: root.phase;
+            text: root.phase-label != "" ? root.phase-label : root.phase;
             color: root.tone == "error" ? Theme.danger : (root.tone == "warning" ? Theme.warning : (root.active ? Theme.focus : Theme.muted));
             font-family: Theme.data-font;
             font-size: 11px;

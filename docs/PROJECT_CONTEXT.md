@@ -243,9 +243,11 @@ Repository ownership is divided as follows:
   MBR (`mbr_rufus_0x0.bin`, a bundled asset recorded in `THIRD_PARTY.md`), the
   boot-flag patching, the MBR table writer with its CHS values, and the
   partition arithmetic of "Add fixes for old BIOSes" (`bios.rs`). The rest of
-  the crate, `rufust-downloads/`, and `rufust-i18n/` contain planned or
-  partial supporting domains; their presence does not make a product flow
-  available.
+  the crate and `rufust-downloads/` contain planned or partial supporting
+  domains; their presence does not make a product flow available.
+- `crates/rufust-i18n/` owns the localization catalogs (complete Simplified
+  Chinese for the window chrome, dialogs, and common status messages) and the
+  English phrase table.
 - `packaging/` owns distro integration, AppImage staging/auditing, icons,
   desktop metadata, and the polkit policy.
 - `.github/workflows/ci.yml` is the single workflow: it runs the normal
@@ -500,9 +502,15 @@ These are known follow-ups, not claims that the current release is broken:
   what upstream remembers plus units and theme; nothing that gates a safety
   confirmation is saved. Unbound chords and unported settings wait for their
   feature; the list is in `PARITY.md`.
-- `rufust-i18n` contains catalog groundwork but the Slint application still has
-  hard-coded English strings. Wire one catalog source before claiming
-  localization.
+- `rufust-i18n` owns the window's localized text. The footer Language list
+  offers System, English, and 简体中文 and is remembered as `language=` in
+  `settings.conf`; `RUFUST_LANG` and the desktop locale select the System
+  choice. `apps/rufust/src/i18n.rs` fills the Slint `L10n` global and choice
+  labels from the catalog while state stays in canonical English. Simplified
+  Chinese covers the static window chrome, the Windows User Experience and
+  ISO/DD dialogs, WUE options, choice labels, and common status, hint, and
+  shortcut messages. Untranslated technical strings fall back to English; the
+  destructive confirmation body paragraphs and log lines are still English.
 - FreeDOS works on every engine (`crates/rufust-boot`: `fat.rs` adds files
   to the new FAT volume through raw access, `freedos.rs` holds the boot
   records and files, `dos_locale.rs` the keyboard/code-page choice). FreeDOS

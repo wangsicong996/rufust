@@ -9,6 +9,7 @@ mod confirmation;
 mod desktop;
 mod helper_client;
 mod hotplug;
+mod i18n;
 mod image_inspection;
 mod opening;
 mod regional;
@@ -161,11 +162,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .collect::<Vec<_>>(),
     )));
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
-    if cfg!(windows) {
-        ui.set_privilege_note(
-            "Destructive writes run in a separate worker that Windows elevates only after you approve it. The window itself never runs as administrator.".into(),
-        );
-    }
+    i18n::apply_l10n(&ui, &state.borrow().settings);
     // A saved choice yields to RUFUST_THEME, which a launcher or test sets, until
     // the user picks a theme in the window.
     let forced_theme = Rc::new(RefCell::new(std::env::var("RUFUST_THEME").ok()));
@@ -615,9 +612,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     {
         let ui_weak = ui.as_weak();
+        let state = state.clone();
         let wue_session = Rc::clone(&wue_session);
         ui.on_wue_toggled(move |index, on| {
             if let Some(ui) = ui_weak.upgrade() {
+                let locale = i18n::locale(&state.borrow().settings);
                 let mut session = wue_session.borrow_mut();
                 let Some(session) = session.as_mut() else {
                     return;
@@ -634,7 +633,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .selection
                         .retain(|selected| *selected != wue::WueOption::SilentInstall);
                 }
-                set_wue_rows(&ui, session);
+                set_wue_rows(&ui, session, &locale);
             }
         });
     }
@@ -846,6 +845,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let ui_weak = ui.as_weak();
         let state = Rc::clone(&state);
+        ui.on_language_selected(move |label| {
+            let Some(ui) = ui_weak.upgrade() else {
+                return;
+            };
+            let Some(language) = settings::LanguagePreference::from_label(label.as_str()) else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            if st.settings.language != language {
+                st.settings.language = language;
+                st.settings.save();
+            }
+            i18n::apply_l10n(&ui, &st.settings);
+            apply_state_to_ui(&ui, &st);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = Rc::clone(&state);
         ui.on_close_clicked(move || {
             if let Some(ui) = ui_weak.upgrade() {
                 let mut st = state.borrow_mut();
@@ -1037,7 +1055,12 @@ struct WueSession {
     selection: Vec<wue::WueOption>,
 }
 
-fn open_wue(ui: &AppWindow, slot: &mut Option<WueSession>, prompt: state::WuePrompt) {
+fn open_wue(
+    ui: &AppWindow,
+    slot: &mut Option<WueSession>,
+    prompt: state::WuePrompt,
+    locale: &str,
+) {
     ui.set_wue_username(prompt.username.as_str().into());
     let editions: Vec<&str> = prompt.editions.iter().map(String::as_str).collect();
     ui.set_wue_editions(string_model(&editions));
@@ -1058,13 +1081,13 @@ fn open_wue(ui: &AppWindow, slot: &mut Option<WueSession>, prompt: state::WuePro
             .selection
             .retain(|selected| *selected != wue::WueOption::SilentInstall);
     }
-    set_wue_rows(ui, &session);
+    set_wue_rows(ui, &session, locale);
     *slot = Some(session);
     ui.set_show_wue(true);
 }
 
 /// Rows in upstream's order.
-fn set_wue_rows(ui: &AppWindow, session: &WueSession) {
+fn set_wue_rows(ui: &AppWindow, session: &WueSession, locale: &str) {
     use wue::WueOption;
     let silent_allowed = wue::silent_allowed(&session.selection);
     let rows: Vec<WueRow> = session
@@ -1073,6 +1096,8 @@ fn set_wue_rows(ui: &AppWindow, session: &WueSession) {
         .iter()
         .map(|&option| {
             let (label, detail) = option.text();
+            let label = i18n::display(locale, label);
+            let detail = i18n::display(locale, detail);
             let enabled = option != WueOption::SilentInstall || silent_allowed;
             let kind = match option {
                 WueOption::LocalAccount => "username",
@@ -1145,7 +1170,7 @@ fn continue_start(ui: &AppWindow, st: &mut AppState, wue_session: &mut Option<Wu
         // Upstream asks before the destructive confirmation.
         let expert = st.expert(ui.get_show_advanced());
         if let Some(prompt) = st.wue_prompt(expert) {
-            open_wue(ui, wue_session, prompt);
+            open_wue(ui, wue_session, prompt, i18n::locale(&st.settings));
             return;
         }
     }
@@ -1154,9 +1179,10 @@ fn continue_start(ui: &AppWindow, st: &mut AppState, wue_session: &mut Option<Wu
 
 /// The destructive confirmation, or why Start cannot proceed.
 fn show_confirm(ui: &AppWindow, st: &mut AppState) {
+    let locale = i18n::locale(&st.settings);
     match st.build_confirm() {
         Ok(body) => {
-            ui.set_confirm_title(st.action_name().into());
+            ui.set_confirm_title(i18n::display(locale, st.action_name()).into());
             let body: Vec<_> = confirmation::paragraphs(&body)
                 .map(|(text, has_path)| ConfirmParagraph {
                     text: text.into(),
@@ -1215,14 +1241,18 @@ fn show_theme(ui: &AppWindow, state: &AppState, forced: Option<&str>) {
 
 /// The status card and the log: all that changes while a job runs.
 fn apply_status(ui: &AppWindow, state: &AppState) {
+    let locale = i18n::locale(&state.settings);
     ui.set_is_cancelling(state.is_cancelling);
+    // `status-phase` stays canonical for the badge and tone bindings; the
+    // localized text travels in its own property.
     ui.set_status_phase(state.status_phase.as_str().into());
-    ui.set_status_operation(state.status_operation.as_str().into());
+    ui.set_status_phase_label(i18n::display(locale, &state.status_phase).into());
+    ui.set_status_operation(i18n::display(locale, &state.status_operation).into());
     ui.set_status_progress(state.status_progress as f32);
     ui.set_status_telemetry(state.status_telemetry.as_str().into());
     ui.set_status_tone(state.status_tone.as_str().into());
     ui.set_status_active(state.status_active);
-    ui.set_status_line(state.status_line.as_str().into());
+    ui.set_status_line(i18n::display(locale, &state.status_line).into());
     apply_log(ui, state);
 }
 
@@ -1253,17 +1283,32 @@ fn sync_bios_options(ui: &AppWindow, state: &mut AppState) {
 }
 
 fn apply_state_to_ui(ui: &AppWindow, state: &AppState) {
-    if let Some(model) =
-        changed_choices(&ui.get_filesystem_choices(), &state.available_filesystems())
-    {
+    let locale = i18n::locale(&state.settings);
+    // `*_choices` carry the canonical English values the callbacks compare;
+    // `*_labels` carry what the user reads.
+    let filesystems = state.available_filesystems();
+    if let Some(model) = changed_choices(&ui.get_filesystem_choices(), &filesystems) {
         ui.set_filesystem_choices(model);
     }
-    if let Some(model) = changed_choices(&ui.get_partition_choices(), &state.partition_choices()) {
+    ui.set_filesystem_labels(i18n::string_model(&i18n::display_labels(
+        locale,
+        &filesystems,
+    )));
+    let partitions = state.partition_choices();
+    if let Some(model) = changed_choices(&ui.get_partition_choices(), &partitions) {
         ui.set_partition_choices(model);
     }
-    if let Some(model) = changed_choices(&ui.get_target_choices(), &state.target_choices()) {
+    ui.set_partition_labels(i18n::string_model(&i18n::display_labels(
+        locale,
+        &partitions,
+    )));
+    let targets = state.target_choices();
+    if let Some(model) = changed_choices(&ui.get_target_choices(), &targets) {
         ui.set_target_choices(model);
     }
+    ui.set_target_labels(i18n::string_model(&i18n::display_labels(
+        locale, &targets,
+    )));
     let labels: Vec<String> = state.devices.iter().map(|d| d.list_label()).collect();
     if let Some(model) = changed_choices(&ui.get_device_labels(), &labels) {
         ui.set_device_labels(model);
@@ -1279,9 +1324,11 @@ fn apply_state_to_ui(ui: &AppWindow, state: &AppState) {
         ui.set_device_name(dev.display_name.clone().into());
         ui.set_device_path(dev.node.display().to_string().into());
         ui.set_device_capacity(rufust_image::format_size(dev.fingerprint.size_bytes).into());
-        ui.set_device_warning(state::device_warning(dev).unwrap_or_default().into());
+        ui.set_device_warning(
+            i18n::display(locale, state::device_warning(dev).unwrap_or_default().as_str()).into(),
+        );
     } else {
-        ui.set_device_name("No device selected".into());
+        ui.set_device_name(i18n::display(locale, "No device selected").into());
         ui.set_device_path("—".into());
         ui.set_device_capacity("—".into());
         ui.set_device_warning("".into());
@@ -1296,20 +1343,20 @@ fn apply_state_to_ui(ui: &AppWindow, state: &AppState) {
             .unwrap_or_default()
             .into(),
     );
-    ui.set_image_summary(state.image_summary.clone().into());
-    ui.set_image_notes(state.image_notes.clone().into());
+    ui.set_image_summary(i18n::display(locale, &state.image_summary).into());
+    ui.set_image_notes(i18n::display(locale, &state.image_notes).into());
     ui.set_partition_scheme(state.partition_scheme_label.clone().into());
     ui.set_target_system(state.target_system_label.clone().into());
     ui.set_filesystem(state.filesystem_label.clone().into());
     ui.set_cluster_size(state.cluster_label.clone().into());
     ui.set_volume_label(state.volume_label.clone().into());
-    ui.set_volume_label_note(state.volume_label_note().into());
+    ui.set_volume_label_note(i18n::display(locale, &state.volume_label_note()).into());
     ui.set_uefi_validation_available(state.uefi_validation_available());
     ui.set_uefi_media_validation(state.uefi_validation_checked());
     ui.set_bad_block_passes(state.bad_block_passes.label().into());
     ui.set_extended_label_enabled(state.extended_label_applies());
     ui.set_extended_label(state.extended_label && state.extended_label_applies());
-    ui.set_extended_label_note(state.extended_label_note().into());
+    ui.set_extended_label_note(i18n::display(locale, state.extended_label_note()).into());
     ui.set_persistence_enabled(state.persistence_enabled);
     ui.set_persistence_max_gb(state.persistence_max_gb as f32);
     ui.set_persistence_gb(state.persistence_gb as f32);
@@ -1318,11 +1365,11 @@ fn apply_state_to_ui(ui: &AppWindow, state: &AppState) {
     ui.set_is_busy(state.is_busy);
     ui.set_size_unit(state.settings.size_unit.label().into());
     ui.set_speed_unit(state.settings.speed_unit.label().into());
-    ui.set_capability_hint(state.capability_hint.clone().into());
+    ui.set_capability_hint(i18n::display(locale, &state.capability_hint).into());
     let fixes = state.old_bios_fixes_available();
     ui.set_old_bios_fixes_enabled(fixes);
     ui.set_old_bios_fixes(fixes && state.old_bios_fixes);
-    ui.set_old_bios_fixes_note(state.old_bios_fixes_note().into());
+    ui.set_old_bios_fixes_note(i18n::display(locale, &state.old_bios_fixes_note()).into());
     apply_status(ui, state);
     ui.invoke_settle_layout();
 }

@@ -4,10 +4,10 @@
 //! sits beside `rufust.exe` (portable use).
 //!
 //! Only preferences that upstream Rufus also remembers (its `settings.h`
-//! keys) are kept, plus the display units and a manual theme. Choices that
-//! gate a safety confirmation or expose other disks (quick format, the
-//! verification and bad-block checks, listing USB hard or fixed disks, the
-//! silent install) always start from their defaults.
+//! keys) are kept, plus the display units, a manual theme, and the window
+//! language. Choices that gate a safety confirmation or expose other disks
+//! (quick format, the verification and bad-block checks, listing USB hard or
+//! fixed disks, the silent install) always start from their defaults.
 
 #[cfg(windows)]
 use std::path::Path;
@@ -78,6 +78,47 @@ impl ThemePreference {
     }
 }
 
+/// The language the window shows. "System" follows the desktop locale; the
+/// explicit choices override it and are remembered in `settings.conf`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LanguagePreference {
+    System,
+    English,
+    Chinese,
+}
+
+impl LanguagePreference {
+    fn key(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::English => "en",
+            Self::Chinese => "zh_CN",
+        }
+    }
+
+    fn from_key(key: &str) -> Option<Self> {
+        match key.trim().to_ascii_lowercase().replace('-', "_").as_str() {
+            "system" | "auto" => Some(Self::System),
+            "en" | "english" | "en_us" | "en_gb" => Some(Self::English),
+            "zh" | "zh_cn" | "zh_hans" | "chinese" => Some(Self::Chinese),
+            _ => None,
+        }
+    }
+
+    /// The entry in the Language list (the value kept in the window).
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::System => "System",
+            Self::English => "English",
+            Self::Chinese => "zh_CN",
+        }
+    }
+
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::from_key(label)
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Settings {
     pub size_unit: SizeUnit,
@@ -104,6 +145,7 @@ pub struct Settings {
     /// `rufust.log` beside the settings file when the program closes.
     pub persistent_log: bool,
     pub theme: ThemePreference,
+    pub language: LanguagePreference,
 }
 
 impl Default for Settings {
@@ -118,6 +160,7 @@ impl Default for Settings {
             expert_mode: false,
             persistent_log: false,
             theme: ThemePreference::System,
+            language: LanguagePreference::System,
         }
     }
 }
@@ -178,6 +221,11 @@ impl Settings {
                         settings.theme = theme;
                     }
                 }
+                "language" => {
+                    if let Some(language) = LanguagePreference::from_key(value.trim()) {
+                        settings.language = language;
+                    }
+                }
                 _ => {}
             }
         }
@@ -191,7 +239,7 @@ impl Settings {
             .collect();
         format!(
             "size_unit={}\nspeed_unit={}\nwue_options={}\nshow_advanced={}\nexpert_mode={}\n\
-             persistent_log={}\ntheme={}\ndisable_rufus_mbr={}\nuefi_media_validation={}\n",
+             persistent_log={}\ntheme={}\nlanguage={}\ndisable_rufus_mbr={}\nuefi_media_validation={}\n",
             self.size_unit.label(),
             self.speed_unit.label(),
             wue.join(","),
@@ -199,6 +247,7 @@ impl Settings {
             u8::from(self.expert_mode),
             u8::from(self.persistent_log),
             self.theme.key(),
+            self.language.key(),
             u8::from(self.disable_rufus_mbr),
             u8::from(self.uefi_media_validation),
         )
@@ -275,6 +324,7 @@ mod tests {
             expert_mode: true,
             persistent_log: true,
             theme: ThemePreference::Dark,
+            language: LanguagePreference::Chinese,
         };
         assert_eq!(Settings::parse(&settings.serialize()), settings);
         // Off by default, and only an explicit 1 or true turns it on.
@@ -343,6 +393,30 @@ mod tests {
     }
 
     #[test]
+    fn the_language_preference_round_trips_and_defaults_to_the_system() {
+        assert_eq!(Settings::default().language, LanguagePreference::System);
+        assert_eq!(
+            Settings::parse("language=zh_CN\n").language,
+            LanguagePreference::Chinese
+        );
+        assert_eq!(
+            Settings::parse("language=English\n").language,
+            LanguagePreference::English
+        );
+        assert_eq!(
+            Settings::parse("language=klingon\n").language,
+            LanguagePreference::System
+        );
+        for language in [
+            LanguagePreference::System,
+            LanguagePreference::English,
+            LanguagePreference::Chinese,
+        ] {
+            assert_eq!(LanguagePreference::from_label(language.label()), Some(language));
+        }
+    }
+
+    #[test]
     fn each_new_preference_survives_a_round_trip_alone() {
         for change in [
             |s: &mut Settings| s.show_advanced = true,
@@ -377,6 +451,7 @@ mod tests {
                 "expert_mode",
                 "persistent_log",
                 "theme",
+                "language",
                 "disable_rufus_mbr",
                 // Upstream remembers it (EnableRuntimeValidation) and it
                 // gates no confirmation: it only adds files to the media.

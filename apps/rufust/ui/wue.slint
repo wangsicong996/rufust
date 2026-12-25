@@ -4,6 +4,7 @@
 // for the hovered or focused option.
 
 import { Theme } from "theme.slint";
+import { L10n } from "l10n.slint";
 import {
     DialogPanel, DialogTitle, ModalOverlay, ScrollArea, SelectField, TextField, Traversal, WorkbenchButton
 } from "components.slint";
@@ -250,7 +251,7 @@ export component WueDialog inherits ModalOverlay {
     scroll-content(amount) => { body.scroll-by(amount); }
 
     DialogPanel {
-        title: "Windows User Experience";
+        title: L10n.wue-title;
         width: min(536px, parent.width - 24px);
         height: min(layout.preferred-height, parent.height - 24px);
         x: (parent.width - self.width) / 2;
@@ -262,7 +263,7 @@ export component WueDialog inherits ModalOverlay {
             spacing: Theme.space-3;
             HorizontalLayout {
                 padding-left: Theme.space-1;
-                DialogTitle { text: "Windows User Experience"; }
+                DialogTitle { text: L10n.wue-title; }
             }
             body := ScrollArea {
                 vertical-stretch: 1;
@@ -272,7 +273,7 @@ export component WueDialog inherits ModalOverlay {
                     padding-right: 12px;
                     spacing: 2px;
                     Text {
-                        text: "Customize Windows installation?";
+                        text: L10n.wue-question;
                         color: Theme.muted;
                         font-family: Theme.body-font;
                         font-size: 13px;
@@ -299,7 +300,7 @@ export component WueDialog inherits ModalOverlay {
                                 width: 220px;
                                 height: 28px;
                                 enabled: row.enabled;
-                                accessible-name: "Local account username";
+                                accessible-name: L10n.wue-username;
                                 text <=> root.username;
                                 changed has-focus => {
                                     if self.has-focus { root.hint = i; }
@@ -312,7 +313,7 @@ export component WueDialog inherits ModalOverlay {
                             SelectField {
                                 width: 280px;
                                 enabled: row.enabled;
-                                accessible-name: "Windows edition to install";
+                                accessible-name: L10n.wue-edition;
                                 choices: root.editions;
                                 value <=> root.edition;
                                 changed has-keyboard-focus => {
@@ -340,7 +341,7 @@ export component WueDialog inherits ModalOverlay {
                         y: Theme.space-2;
                         width: parent.width - 2 * Theme.space-3;
                         text: root.hint >= 0 && root.hint < root.rows.length ? root.rows[root.hint].detail
-                            : "Point at or focus an option to see what it does.";
+                            : L10n.wue-hint;
                         color: Theme.muted;
                         font-family: Theme.body-font;
                         font-size: 12px;
@@ -353,11 +354,11 @@ export component WueDialog inherits ModalOverlay {
                 spacing: Theme.space-2;
                 Rectangle { horizontal-stretch: 1; }
                 WorkbenchButton {
-                    text: "Cancel";
+                    text: L10n.cancel;
                     clicked => { root.rejected(); }
                 }
                 ok := WorkbenchButton {
-                    text: "OK";
+                    text: L10n.ok;
                     primary: true;
                     initial-focus: true;
                     clicked => { root.accepted(); }
@@ -381,7 +382,7 @@ export component SilentInstallDialog inherits ModalOverlay {
     scroll-content(amount) => { body.scroll-by(amount); }
 
     DialogPanel {
-        title: "Silent Windows installation";
+        title: L10n.silent-title;
         tone: "danger";
         width: min(480px, parent.width - 32px);
         height: min(layout.preferred-height, parent.height - 32px);
@@ -394,7 +395,7 @@ export component SilentInstallDialog inherits ModalOverlay {
             spacing: Theme.space-3;
             HorizontalLayout {
                 padding-left: Theme.space-1;
-                DialogTitle { text: "⚠ Silent Windows installation"; tone: "danger"; }
+                DialogTitle { text: L10n.silent-heading; tone: "danger"; }
             }
             body := ScrollArea {
                 vertical-stretch: 1;
@@ -404,24 +405,24 @@ export component SilentInstallDialog inherits ModalOverlay {
                     padding-right: 12px;
                     spacing: Theme.space-3;
                     Text {
-                        text: "You have selected to use the \"silent\" Windows installation option.\n\nThis is an advanced option, reserved for people who want to create media that does not prompt the user during Windows installation and therefore UNCONDITIONALLY ERASES the first detected disk on the target system. If you are not careful, using this option can result in IRREVERSIBLE DATA LOSS!\n\nYou MUST read and accept all of the following propositions to proceed:";
+                        text: L10n.silent-paragraph;
                         color: Theme.text;
                         font-family: Theme.body-font;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
                     WueCheck {
-                        text: "I WILL ensure that all disks, except the one I want to install Windows on, are disconnected.";
+                        text: L10n.silent-disks;
                         checked: root.disks;
                         toggled(on) => { root.disks = on; }
                     }
                     WueCheck {
-                        text: "I WILL ensure that I don't leave this media plugged on a PC I do not plan to erase.";
+                        text: L10n.silent-unplug;
                         checked: root.unplug;
                         toggled(on) => { root.unplug = on; }
                     }
                     WueCheck {
-                        text: "I AGREE that any data loss resulting from the use of this option lies entirely with me.";
+                        text: L10n.silent-liability;
                         checked: root.liability;
                         toggled(on) => { root.liability = on; }
                     }
@@ -433,12 +434,12 @@ export component SilentInstallDialog inherits ModalOverlay {
                 spacing: Theme.space-2;
                 Rectangle { horizontal-stretch: 1; }
                 cancel := WorkbenchButton {
-                    text: "Cancel";
+                    text: L10n.cancel;
                     initial-focus: true;
                     clicked => { root.rejected(); }
                 }
                 WorkbenchButton {
-                    text: "OK";
+                    text: L10n.ok;
                     danger: true;
                     enabled: root.disks && root.unplug && root.liability;
                     clicked => { root.accepted(); }
@@ -465,7 +466,7 @@ export component IsoModeDialog inherits ModalOverlay {
     scroll-content(amount) => { body.scroll-by(amount); }
 
     DialogPanel {
-        title: "ISOHybrid image detected";
+        title: L10n.iso-title;
         width: min(480px, parent.width - 32px);
         height: min(layout.preferred-height, parent.height - 32px);
         x: (parent.width - self.width) / 2;
@@ -477,7 +478,7 @@ export component IsoModeDialog inherits ModalOverlay {
             spacing: Theme.space-3;
             HorizontalLayout {
                 padding-left: Theme.space-1;
-                DialogTitle { text: "ISOHybrid image detected"; }
+                DialogTitle { text: L10n.iso-title; }
             }
             body := ScrollArea {
                 vertical-stretch: 1;
@@ -487,7 +488,7 @@ export component IsoModeDialog inherits ModalOverlay {
                     padding-right: 12px;
                     spacing: Theme.space-3;
                     Text {
-                        text: "The image you have selected is an 'ISOHybrid' image. This means it can be written either in ISO Image (file copy) mode or DD Image (disk image) mode.\nRufust recommends using ISO Image mode, so that you always have full access to the drive after writing it.\nHowever, if you encounter issues during boot, you can try writing this image again in DD Image mode.\n\nPlease select the mode that you want to use to write this image:";
+                        text: L10n.iso-paragraph;
                         color: Theme.text;
                         font-family: Theme.body-font;
                         font-size: 13px;
@@ -496,9 +497,9 @@ export component IsoModeDialog inherits ModalOverlay {
                     VerticalLayout {
                         spacing: Theme.space-1;
                         accessible-role: groupbox;
-                        accessible-label: "Write mode";
+                        accessible-label: L10n.write-mode;
                         iso-option := RadioRow {
-                            text: "Write in ISO Image mode (Recommended)";
+                            text: L10n.iso-mode;
                             note: root.iso-available ? "" : root.iso-reason;
                             enabled: root.iso-available;
                             checked: root.iso-mode;
@@ -509,7 +510,7 @@ export component IsoModeDialog inherits ModalOverlay {
                             }
                         }
                         dd-option := RadioRow {
-                            text: "Write in DD Image mode";
+                            text: L10n.dd-mode;
                             checked: !root.iso-mode;
                             chosen => { root.iso-mode = false; }
                             step => {
@@ -528,12 +529,12 @@ export component IsoModeDialog inherits ModalOverlay {
                 spacing: Theme.space-2;
                 Rectangle { horizontal-stretch: 1; }
                 cancel := WorkbenchButton {
-                    text: "Cancel";
+                    text: L10n.cancel;
                     initial-focus: true;
                     clicked => { root.rejected(); }
                 }
                 WorkbenchButton {
-                    text: "OK";
+                    text: L10n.ok;
                     primary: true;
                     clicked => { root.accepted(root.iso-mode); }
                 }

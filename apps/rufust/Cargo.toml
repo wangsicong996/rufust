@@ -18,6 +18,7 @@ workspace = true
 [dependencies]
 rufust-core = { path = "../../crates/rufust-core", features = ["serde"] }
 rufust-helper-protocol = { path = "../../crates/rufust-helper-protocol" }
+rufust-i18n = { path = "../../crates/rufust-i18n" }
 rufust-helper = { path = "../../crates/rufust-helper" }
 rufust-platform = { path = "../../crates/rufust-platform" }
 rufust-image = { path = "../../crates/rufust-image" }

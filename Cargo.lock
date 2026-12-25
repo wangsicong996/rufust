@@ -3981,6 +3981,7 @@ dependencies = [
  "rufust-core",
  "rufust-helper",
  "rufust-helper-protocol",
+ "rufust-i18n",
  "rufust-image",
  "rufust-platform",
  "sha1",
