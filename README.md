@@ -1,5 +1,5 @@
 # Rufust
-
+123
 Rufust is an **independent, community-built Linux and Windows port inspired by Rufus**. It provides a native desktop workflow for inspecting, formatting, and writing removable media. It is not produced, endorsed, or supported by the upstream Rufus project or its maintainers.
 
 > **Destructive operation warning**
